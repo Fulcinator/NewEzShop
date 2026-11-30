@@ -58,12 +58,18 @@ To run the tests with coverage report, use the command:
 
 4. Open the Claude Code extension by clicking the spark icon or **✻ Claude Code** in the status bar.
 
-5. Select the **Anthropic Console** option.
+5. Select the **Anthropic Console (no API key)** option.
 
    <img src="claude-options.png" alt="Claude Code login options" width="300">
 
-6. Click **Authorize**.
+6. Select the workspace **UC-Claude**.
 
-7. Check that you can use Claude in the VS Code chat.
+7. Click **Authorize**.
+
+8. Check that you can use Claude in the VS Code chat.
 
    <img src="claude-chat.png" alt="Claude Code chat working in VS Code" width="300">
+
+9. Click on the model and select **Sonnet**
+
+   <img src="claude-model.png" alt="Claude Code chat working in VS Code" width="500">
