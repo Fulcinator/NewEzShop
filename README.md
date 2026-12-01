@@ -15,7 +15,6 @@ pip install -r requirements.txt
 2. Initialize the database:
 
 ```bash
-pip install sqlalchemy[asyncio]
 python init_db.py
 ```
 
