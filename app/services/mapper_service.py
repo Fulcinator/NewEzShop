@@ -81,6 +81,7 @@ def saleTransactionDao_toDto(
             discount_rate=line.discount_rate
         )
         for line in sale_dao.lines
+        if not line.discount_rate > 0
     ]
 
     return dto_class(

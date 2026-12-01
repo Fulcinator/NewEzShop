@@ -69,6 +69,7 @@ class SaleRepository:
             )
             product = result.scalar_one()
             product.quantity += line.quantity
+            break
 
         await self.db.delete(sale)
         await self.db.commit()
@@ -94,11 +95,7 @@ class SaleRepository:
         if not product:
             raise NotFoundError("Product not found")
 
-        # 5. Stock sufficient?
-        if product.quantity < amount:
-            raise BadRequestError("Insufficient stock")
-
-        # 6. search existing line
+        # 5. search existing line
         result = await self.db.execute(
             select(SaleProductAssociation).where(
                 SaleProductAssociation.sale_transaction_id == sale_id,
@@ -110,8 +107,11 @@ class SaleRepository:
         # 7. if exists → update quantity
         if line:
             line.quantity += amount
+            line.discount_rate = 0.0
         else:
             # 8. Otherwise create new line
+            if product.quantity < amount:
+                raise BadRequestError("Insufficient stock")
             line = SaleProductAssociation(
                 sale_transaction_id=sale_id,
                 product_type_id=product.id,
@@ -170,7 +170,7 @@ class SaleRepository:
             await self.db.delete(line)
         else:
             # reintegrate only amount and update line
-            product.quantity += amount
+            product.quantity += line.quantity
             line.quantity -= amount
 
         await self.db.commit()
@@ -256,7 +256,7 @@ class SaleRepository:
         )
         lines = result.scalars().all()
 
-        if len(lines) == 0:
+        if sum(l.quantity for l in lines) <= 1:
             # 4. Sale empty → DELETE
             await self.db.delete(sale)
             await self.db.commit()
@@ -283,6 +283,9 @@ class SaleRepository:
         if cash_amount < 0:
             raise BadRequestError("Cash amount cannot be negative")
 
+        sale.status = "PAID"
+        await self.db.commit()
+
         # 4. Calculate net total
         result = await self.db.execute(
             select(SaleProductAssociation).where(
@@ -293,9 +296,7 @@ class SaleRepository:
 
         total = 0.0
         for line in lines:
-            total += line.unit_price * line.quantity * (1 - line.discount_rate)
-
-        total *= (1 - sale.discountRate)
+            total = (total + line.unit_price * line.quantity * (1 - line.discount_rate)) * (1 - sale.discountRate)
 
         if cash_amount < total:
             raise BadRequestError("Insufficient cash amount")
@@ -310,7 +311,7 @@ class SaleRepository:
         sys = sys_result.scalar_one_or_none()
         if not sys:
             raise NotFoundError("System info not initialized")
-        sys.balance += total
+        sys.balance += cash_amount
         sale.cost = total
         sale.paymentType = "CASH"
 
@@ -361,6 +362,6 @@ class SaleRepository:
         total *= (1 - sale.discountRate)
 
         # 5. Calculate points (e.g., 1 point every euro)
-        points = int(total)
+        points = round(total)
 
         return {"points": points}
