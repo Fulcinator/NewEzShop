@@ -8,3 +8,6 @@ app/data/database.sqlite
 */.vscode/
 .coverage
 reports/
+
+.claude/logs/
+.claude/settings.local.json
